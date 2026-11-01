@@ -1,5 +1,9 @@
 # Yearly contract rate request (2027) — template
 
+> **Sending rule:** never send hotel outreach from a personal email account. Send only from a
+> HotelBridge business mailbox on the company's own domain (e.g. `contracting@<company-domain>`),
+> with SPF, DKIM and DMARC configured. No outreach has been sent yet.
+
 Subject: Contract rate request 2027 — B2B net rates for {Hotel}
 
 Dear {Hotel} Sales / Reservations Team,
