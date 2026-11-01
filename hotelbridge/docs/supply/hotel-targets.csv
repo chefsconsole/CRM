@@ -1,0 +1,11 @@
+city,hotel,category,type,why,email,email_confidence,email_source,phone,status
+Paris,Hôtel de JoBo,4*,Independent boutique (Marais),"Top-rated Marais boutique; strong leisure appeal",hotel@jobo.paris,high,"pariswebservices.com + yonder.fr (two independent listings)",+33 1 48 04 70 48,ready_to_draft
+Paris,Hôtel du Temps,4*,Independent boutique (9th),"Michelin-listed; Hotelier's Choice best boutique 2026",,unverified,"official site blocked from this session",+33 1 47 70 37 16,need_email
+Paris,Hôtel Monsieur Aristide,4*,Independent boutique (Montmartre),"Montmartre location, design-led",,unverified,"official site blocked",+33 1 42 64 33 33,need_email
+Amsterdam,Ambassade Hotel,4*,Independent (Herengracht canal houses),"Long-established canal-house hotel, highly rated",info@ambassade-hotel.nl,high,"hotel's official website footer",+31 20 555 0222,ready_to_draft
+Amsterdam,Hotel Estheréa,4*,Independent family-run (Singel),"Family-owned canal-house hotel",,unverified,"official site blocked",+31 20 624 5146,need_email
+Amsterdam,Canal House,4*,Boutique (Keizersgracht),"Nine Streets location",,unverified,"official site blocked",+31 20 622 5182,need_email
+Amsterdam,Hotel Sebastian's,3-4*,Boutique (Keizersgracht),"Value canal option",,unverified,"official site blocked",+31 20 423 2342,need_email
+Amsterdam,The Toren,4*,Now part of The Pavilions Hotels,"Canal-house boutique; contracting likely via group sales",,unverified,"pavilionshotels.com contact page",+31 20 622 6033,need_group_contact
+London,Artist Residence London,Boutique,Small independent group (Pimlico),"Consistently listed top independent boutique",london@artistresidence.co.uk,medium,"myartguides.com listing + booking FAQ page",+44 20 3019 8610,ready_to_draft
+London,The Westbridge Hotel,4*,Independent (Stratford),"Value 4* near Olympic Park; group-friendly",,unverified,"only a 2013 address found — not used",+44 20 3327 4969,need_email
