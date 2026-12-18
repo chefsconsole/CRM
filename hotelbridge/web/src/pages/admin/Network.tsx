@@ -372,3 +372,19 @@ export function AdminStaff() {
     </div>
   );
 }
+
+export function AdminNotifications() {
+  const { data, error, loading } = useApi<any>('/admin/notifications');
+  return (
+    <div className="page">
+      <PageHead title="Emails sent" subtitle="Every transactional email the system tried to send: booking updates, group desk, account and support." />
+      <ErrorNotice error={error} />
+      {data && <div style={{ marginBottom: 'var(--s4)' }}><Notice tone={data.email.live ? 'warn' : 'neutral'}>{data.email.live ? `Live email via ${data.email.provider} from ${data.from}.` : data.email.configured ? 'Development outbox: emails are stored locally and never sent.' : `Email sending is off: ${data.email.missing.join('; ')}.`}</Notice></div>}
+      <div className="panel">{loading ? <div className="panel-body"><LoadingRows /></div> : !data?.notifications.length ? <Empty icon="inbox" title="No emails yet" /> : (
+        <div className="table-wrap"><table className="table table-responsive"><thead><tr><th>When</th><th>To</th><th>Subject</th><th>Status</th></tr></thead>
+          <tbody>{data.notifications.map((n: any) => <tr key={n.id}><td className="xs">{fmtDateTime(n.at)}</td><td className="small">{n.to_email || '—'}</td><td><div className="small">{n.subject}</div><div className="xs subtle">{n.kind}{n.error ? ` · ${n.error}` : ''}</div></td>
+            <td><Pill tone={n.status === 'sent' ? 'positive' : n.status === 'failed' ? 'negative' : 'neutral'}>{n.status === 'sent' && n.provider === 'dev_outbox' ? 'outbox only' : n.status}</Pill></td></tr>)}</tbody></table></div>)}
+      </div>
+    </div>
+  );
+}

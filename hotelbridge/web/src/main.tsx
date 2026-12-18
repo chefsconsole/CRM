@@ -15,6 +15,7 @@ import Login from './pages/public/Login';
 import Register from './pages/public/Register';
 import PartnerApply from './pages/public/PartnerApply';
 import { HowItWorks, Legal } from './pages/public/Info';
+import { ForgotPassword, ResetPassword } from './pages/public/PasswordReset';
 import Overview from './pages/agent/Overview';
 import Search from './pages/agent/Search';
 import HotelDetail from './pages/agent/HotelDetail';
@@ -39,6 +40,7 @@ const AdminContracts = L(Con, 'AdminContracts'), AdminContractNew = L(Con, 'Admi
 const AdminGroups = L(Grp, 'AdminGroups'), AdminGroupDetail = L(Grp, 'AdminGroupDetail');
 const AdminAgencies = L(Net, 'AdminAgencies'), AdminAgencyDetail = L(Net, 'AdminAgencyDetail'), AdminPricing = L(Net, 'AdminPricing'), AdminSuppliers = L(Net, 'AdminSuppliers');
 const AdminApplications = L(Net, 'AdminApplications'), AdminSupport = L(Net, 'AdminSupport'), AdminSupportDetail = L(Net, 'AdminSupportDetail');
+const AdminNotifications = L(Net, 'AdminNotifications');
 const AdminScenarios = L(Net, 'AdminScenarios'), AdminAudit = L(Net, 'AdminAudit'), AdminStaff = L(Net, 'AdminStaff');
 const OutreachJapan = L(Out, 'OutreachJapan'), OutreachList = L(Out, 'OutreachList'), OutreachCampaign = L(Out, 'OutreachCampaign'), OutreachRequest = L(Out, 'OutreachRequest');
 const OutreachHotels = L(Out, 'OutreachHotels'), OutreachImport = L(Out, 'OutreachImport'), OutreachInbox = L(Out, 'OutreachInbox');
@@ -80,6 +82,7 @@ const ADMIN_NAV: NavGroup[] = [
   { label: 'Company', items: [
     { to: '/admin/scenarios', label: 'Scenarios', icon: 'chart' },
     { to: '/admin/audit', label: 'Audit log', icon: 'shield' },
+    { to: '/admin/notifications', label: 'Emails sent', icon: 'inbox' },
     { to: '/admin/staff', label: 'Team', icon: 'groups' },
   ] },
 ];
@@ -94,6 +97,8 @@ function App() {
           <Route index element={<Home />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
+          <Route path="reset-password" element={<ResetPassword />} />
           <Route path="partners/hotels" element={<PartnerApply kind="hotel" />} />
           <Route path="partners/distribution" element={<PartnerApply kind="distribution" />} />
           <Route path="how-it-works" element={<HowItWorks />} />
@@ -146,6 +151,7 @@ function App() {
           <Route path="support/:id" element={<AdminSupportDetail />} />
           <Route path="scenarios" element={<AdminScenarios />} />
           <Route path="audit" element={<AdminAudit />} />
+          <Route path="notifications" element={<AdminNotifications />} />
           <Route path="staff" element={<AdminStaff />} />
         </Route>
         <Route path="partner" element={<PortalLayout roles={['hotel_partner']} nav={PARTNER_NAV} sub="Partner" />}>

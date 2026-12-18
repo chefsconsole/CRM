@@ -32,7 +32,11 @@ export interface Config {
     messageIdDomain: string;
     inboundWebhookSecret: string | undefined;
     resendWebhookSecret: string | undefined;
+    notificationsFrom: string | undefined;   // sender for transactional email, e.g. no-reply@hotelbridge.co
   };
+  publicAppUrl: string;                       // used in links inside emails
+  cronSecret: string | undefined;
+  databaseSsl: 'off' | 'require' | 'no-verify';
   intakeApiToken: string | undefined;
   company: { legalName?: string; address?: string; taxId?: string; bankDetails?: string; billingEmail?: string };
 }
@@ -66,7 +70,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       messageIdDomain: env.EMAIL_MESSAGE_ID_DOMAIN || 'hotelbridge.co',
       inboundWebhookSecret: env.INBOUND_EMAIL_WEBHOOK_SECRET || undefined,
       resendWebhookSecret: env.RESEND_WEBHOOK_SECRET || undefined,
+      notificationsFrom: env.NOTIFICATIONS_FROM || (isProduction ? undefined : 'no-reply@hotelbridge.test'),
     },
+    publicAppUrl: (env.PUBLIC_APP_URL || `http://localhost:${env.PORT ?? 4100}`).replace(/\/$/, ''),
+    cronSecret: env.CRON_SECRET || undefined,
+    databaseSsl: (env.DATABASE_SSL as Config['databaseSsl']) || 'off',
     intakeApiToken: env.INTAKE_API_TOKEN || undefined,
     // Legal details printed on commission invoices. Never defaulted: invoices show a warning until they are set.
     company: {

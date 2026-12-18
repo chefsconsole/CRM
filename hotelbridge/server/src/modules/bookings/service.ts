@@ -13,6 +13,7 @@ import { agentOfferView, persistOffer, priceSupplierOffer, SOURCE_LABEL, type Pr
 import { SupplierError, type BookOutcome, type InventoryAdapter } from '../inventory/types.js';
 import { bookingBalance, issueInvoice, postBookingConfirmed, postJournal, reverseJournal } from '../finance/ledger.js';
 import { transition } from './stateMachine.js';
+import { notifyBooking } from '../notify/service.js';
 
 export interface Actor { userId: string; agencyId: string | null; isStaff: boolean }
 export interface AgencyRow {
@@ -190,6 +191,7 @@ export async function createBooking(ctx: AppContext, agency: AgencyRow, actor: A
   }
 
   if (status === 'submitting') await submitToSupplier(ctx, bookingId, actor.userId);
+  else await notifyBooking(ctx, bookingId);
   return { bookingId, replayed: false };
 }
 
@@ -238,6 +240,7 @@ async function applyBookOutcome(ctx: AppContext, b: BookingRow, outcome: BookOut
       await ctx.db.tx((q) => transition(q, b.id, 'submitting', 'pending_confirmation', {
         actorUserId, note: 'Awaiting hotel confirmation.', set: { supplier_reference: outcome.supplierReference, needs_reconciliation: false },
       }));
+      await notifyBooking(ctx, b.id);
       return;
     case 'failed':
       await failBooking(ctx, b.id, 'submitting', outcome.reason, actorUserId);
@@ -264,12 +267,14 @@ export async function confirmBooking(ctx: AppContext, bookingId: string, o: { su
     await postBookingConfirmed(q, row, o.actorUserId);
     await issueInvoice(q, row, row.total_sell_minor, 'invoice', row.payment_due_at);
   });
+  await notifyBooking(ctx, bookingId);
 }
 
 async function failBooking(ctx: AppContext, bookingId: string, from: BookingStatus, reason: string, actorUserId: string | null) {
   const adapter = ctx.registry.get((await loadBooking(ctx.db, bookingId)).source);
   await adapter?.release?.({ db: ctx.db, q: ctx.db, now: ctx.now() }, bookingId);
   await ctx.db.tx((q) => transition(q, bookingId, from, 'failed', { actorUserId, note: reason, set: { failure_reason: reason, needs_reconciliation: false } }));
+  await notifyBooking(ctx, bookingId);
   await settleRefundState(ctx, bookingId, actorUserId);
 }
 
@@ -326,6 +331,7 @@ export async function onPaymentRecorded(ctx: AppContext, bookingId: string, acto
   }
   if (b.status === 'refund_pending' && balance >= 0) {
     await ctx.db.tx((q) => transition(q, bookingId, 'refund_pending', 'refunded', { actorUserId, note: 'Refund completed.' }));
+    await notifyBooking(ctx, bookingId);
   }
 }
 
@@ -334,6 +340,7 @@ async function settleRefundState(ctx: AppContext, bookingId: string, actorUserId
   const balance = await bookingBalance(ctx.db, bookingId);
   if ((b.status === 'cancelled' || b.status === 'failed') && balance < 0) {
     await ctx.db.tx((q) => transition(q, bookingId, b.status, 'refund_pending', { actorUserId, note: `Refund due to agency: ${-balance} minor units.` }));
+    await notifyBooking(ctx, bookingId);
   }
 }
 
@@ -363,6 +370,7 @@ export async function cancelBooking(ctx: AppContext, bookingId: string, actor: A
 
   if (b.status === 'awaiting_payment') {
     await ctx.db.tx((q) => transition(q, bookingId, 'awaiting_payment', 'cancelled', { actorUserId: actor.userId, note, set: { cancelled_at: now } }));
+    await notifyBooking(ctx, bookingId);
     await settleRefundState(ctx, bookingId, actor.userId);
     return loadBooking(ctx.db, bookingId);
   }
@@ -414,6 +422,7 @@ async function finaliseCancellation(ctx: AppContext, b: BookingRow, actorUserId:
     }
     await audit(q, { actorUserId, agencyId: b.agency_id, entityType: 'booking', entityId: b.id, action: 'cancelled', details: { agentPenaltyMinor } });
   });
+  await notifyBooking(ctx, b.id);
   await settleRefundState(ctx, b.id, actorUserId);
 }
 

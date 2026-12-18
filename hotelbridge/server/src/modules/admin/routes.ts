@@ -24,6 +24,7 @@ import {
 } from '../groups/service.js';
 import { renderProposal } from '../groups/document.js';
 import { founderMetrics, operationalIssues } from '../intelligence/metrics.js';
+import { notifyAgencyStatus, notifySupportReply } from '../notify/service.js';
 import { commissionIssues, listCommissions, receivedThisYear, summarise } from '../commissions/service.js';
 import { runScenario, scenarioSchema } from '../intelligence/scenarios.js';
 import { breakerState } from '../inventory/gateway.js';
@@ -81,6 +82,9 @@ export function adminRoutes(ctx: AppContext) {
   r.post('/scenarios', h(async (req, res) => {
     try { res.json(runScenario(parse(scenarioSchema, req.body))); } catch (e) { if (e instanceof AppError) throw e; throw badRequest((e as Error).message); }
   }));
+  r.get('/notifications', h(async (_req, res) => {
+    res.json({ email: ctx.mailer.status(), from: ctx.config.email.notificationsFrom ?? null, notifications: await ctx.db.query('SELECT id, kind, to_email, subject, body, entity_type, entity_id, status, provider, error, at FROM notifications ORDER BY id DESC LIMIT 200') });
+  }));
   r.get('/audit', h(async (req, res) => {
     const q = parse(z.object({ entityType: z.string().optional(), entityId: z.string().optional() }), req.query);
     const params: unknown[] = [];
@@ -115,6 +119,7 @@ export function adminRoutes(ctx: AppContext) {
     if (!row) throw notFound('Agency');
     if (b.status !== 'active') await ctx.db.query('UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL AND user_id IN (SELECT id FROM users WHERE agency_id = $1)', [req.params.id]);
     await audit(ctx.db, { actorUserId: user(req).id, agencyId: req.params.id, entityType: 'agency', entityId: req.params.id, action: `status_${b.status}`, details: { note: b.note } });
+    await notifyAgencyStatus(ctx, req.params.id, b.status);
     res.json({ ok: true });
   }));
   r.post('/agencies/:id/credit', finance, h(async (req, res) => {
@@ -521,6 +526,7 @@ export function adminRoutes(ctx: AppContext) {
     const b = parse(z.object({ body: z.string().trim().min(1).max(5000), close: z.boolean().default(false) }), req.body);
     await ctx.db.query('INSERT INTO support_messages (ticket_id, author_user_id, from_staff, body) VALUES ($1,$2,true,$3)', [req.params.id, user(req).id, b.body]);
     await ctx.db.query('UPDATE support_tickets SET status = $2, updated_at = now() WHERE id = $1', [req.params.id, b.close ? 'closed' : 'answered']);
+    await notifySupportReply(ctx, req.params.id);
     res.status(201).json({ ok: true });
   }));
 

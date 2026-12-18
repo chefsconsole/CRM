@@ -7,6 +7,7 @@ import { diffDays, isIsoDate, today } from '../../lib/dates.js';
 import { applyBps, roundUpToUnit, sum } from '../../lib/money.js';
 import { nextReference } from '../../lib/refs.js';
 import { audit } from '../../lib/audit.js';
+import { notifyGroup } from '../notify/service.js';
 
 const CAPACITY = { single: 1, double: 2, twin: 2, triple: 3, family: 4 } as const;
 const date = z.string().refine(isIsoDate, 'Invalid date');
@@ -53,7 +54,7 @@ export async function createEnquiry(ctx: AppContext, agencyId: string, userId: s
   const now = ctx.now();
   validateEnquiry(e, now);
   const target = new Date(now.getTime() + ctx.config.groupResponseSlaHours * 3_600_000);
-  return ctx.db.tx(async (q) => {
+  const created = await ctx.db.tx(async (q) => {
     const reference = await nextReference(q, 'GRP');
     const row = await q.one<{ id: string }>(
       `INSERT INTO group_enquiries (reference, agency_id, created_by, title, group_type, legs, total_passengers, rooming, hotel_category, meal_plan,
@@ -67,6 +68,8 @@ export async function createEnquiry(ctx: AppContext, agencyId: string, userId: s
     await audit(q, { actorUserId: userId, agencyId, entityType: 'group_enquiry', entityId: row!.id, action: 'created', details: { reference } });
     return { id: row!.id, reference };
   });
+  await notifyGroup(ctx, created.id, 'received');
+  return created;
 }
 
 export async function loadEnquiry(q: Queryable, id: string, agencyId?: string) {
@@ -262,7 +265,8 @@ export async function sendProposal(ctx: AppContext, proposalId: string, actorUse
     await setStage(q, p.enquiry_id, 'sent_to_agent', actorUserId);
     await q.query(`INSERT INTO group_messages (enquiry_id, author_user_id, visibility, body) VALUES ($1,$2,'agent',$3)`,
       [p.enquiry_id, actorUserId, `Proposal version ${p.version} is ready for your review.`]);
-  });
+    return p.enquiry_id;
+  }).then((enquiryId) => notifyGroup(ctx, enquiryId, 'proposal'));
 }
 
 export async function respondToProposal(ctx: AppContext, agencyId: string, proposalId: string, userId: string, accept: boolean, comment?: string) {
