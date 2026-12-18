@@ -11,6 +11,7 @@ import { authRoutes } from './modules/auth/routes.js';
 import { agentRoutes } from './modules/agency/routes.js';
 import { adminRoutes } from './modules/admin/routes.js';
 import { partnerRoutes } from './modules/partner/routes.js';
+import { commissionRoutes } from './modules/commissions/routes.js';
 import { emailWebhookRoutes, intakeRoutes, outreachAdminRoutes } from './modules/outreach/routes.js';
 
 export function createApp(ctx: AppContext) {
@@ -66,6 +67,7 @@ export function createApp(ctx: AppContext) {
   app.use('/api/agent', agentRoutes(ctx));
   app.use('/api/intake', intakeRoutes(ctx));
   app.use('/api/admin/outreach', outreachAdminRoutes(ctx));
+  app.use('/api/admin/commissions', commissionRoutes(ctx));
   app.use('/api/admin', adminRoutes(ctx));
   app.use('/api/partner', partnerRoutes(ctx));
   app.use('/api', (_req, _res, next) => next(new AppError(404, 'NOT_FOUND', 'Not found')));

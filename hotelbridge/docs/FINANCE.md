@@ -25,6 +25,9 @@
 | Cancelled after confirmation | Exact reversal of the confirmation journal, then: Dr agent_receivable (agent fee) · Cr supplier_payable (supplier penalty) · Cr net_revenue (difference) |
 | Payment received | Dr cash · Cr agent_receivable |
 | Refund paid | Dr agent_receivable · Cr cash |
+| Commission invoiced (direct-billed) | Dr commission_receivable · Cr net_revenue |
+| Commission received | Dr cash · Cr commission_receivable |
+| Commission written off | Dr net_revenue · Cr commission_receivable (unpaid part) |
 
 A negative agent receivable on a booking means HotelBridge holds the agency's money (prepayment or refund due).
 Journals are rejected unless they balance per currency; ledger rows cannot be updated or deleted (trigger).

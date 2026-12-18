@@ -14,13 +14,13 @@ import { nextReference } from '../../lib/refs.js';
  * Accounting treatment (agent vs principal, revenue timing, VAT on margin) must be confirmed with a
  * qualified accountant per jurisdiction — see docs/FINANCE.md.
  */
-export type Account = 'agent_receivable' | 'supplier_payable' | 'net_revenue' | 'cash';
+export type Account = 'agent_receivable' | 'supplier_payable' | 'net_revenue' | 'cash' | 'commission_receivable';
 export interface JournalLine { account: Account; amountMinor: number; currency: string }
 
 export class UnbalancedJournal extends Error {}
 
 export async function postJournal(q: Queryable, j: {
-  bookingId?: string | null; agencyId?: string | null; kind: string; memo?: string; lines: JournalLine[];
+  bookingId?: string | null; agencyId?: string | null; commissionId?: string | null; kind: string; memo?: string; lines: JournalLine[];
   reversesJournalId?: string | null; createdBy?: string | null;
 }): Promise<string> {
   const lines = j.lines.filter((l) => l.amountMinor !== 0);
@@ -33,9 +33,9 @@ export async function postJournal(q: Queryable, j: {
   const journalId = randomUUID();
   for (const l of lines) {
     await q.query(
-      `INSERT INTO ledger_entries (journal_id, booking_id, agency_id, account, amount_minor, currency, kind, memo, reverses_journal_id, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [journalId, j.bookingId ?? null, j.agencyId ?? null, l.account, l.amountMinor, l.currency, j.kind, j.memo ?? null, j.reversesJournalId ?? null, j.createdBy ?? null],
+      `INSERT INTO ledger_entries (journal_id, booking_id, agency_id, commission_id, account, amount_minor, currency, kind, memo, reverses_journal_id, created_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+      [journalId, j.bookingId ?? null, j.agencyId ?? null, j.commissionId ?? null, l.account, l.amountMinor, l.currency, j.kind, j.memo ?? null, j.reversesJournalId ?? null, j.createdBy ?? null],
     );
   }
   return journalId;

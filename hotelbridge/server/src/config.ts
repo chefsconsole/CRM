@@ -34,6 +34,7 @@ export interface Config {
     resendWebhookSecret: string | undefined;
   };
   intakeApiToken: string | undefined;
+  company: { legalName?: string; address?: string; taxId?: string; bankDetails?: string; billingEmail?: string };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -67,5 +68,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       resendWebhookSecret: env.RESEND_WEBHOOK_SECRET || undefined,
     },
     intakeApiToken: env.INTAKE_API_TOKEN || undefined,
+    // Legal details printed on commission invoices. Never defaulted: invoices show a warning until they are set.
+    company: {
+      legalName: env.COMPANY_LEGAL_NAME || undefined, address: env.COMPANY_ADDRESS || undefined, taxId: env.COMPANY_TAX_ID || undefined,
+      bankDetails: env.COMPANY_BANK_DETAILS || undefined, billingEmail: env.COMPANY_BILLING_EMAIL || undefined,
+    },
   };
 }

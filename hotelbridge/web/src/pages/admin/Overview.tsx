@@ -6,7 +6,7 @@ import { fmtRelative, pct } from '../../lib/format';
 
 const linkFor = (i: any) => ({
   booking: `/admin/bookings/${i.entityId}`, group_enquiry: `/admin/groups/${i.entityId}`, contract: `/admin/contracts/${i.entityId}`,
-  agency: `/admin/agencies/${i.entityId}`, outreach_request: `/admin/outreach/requests/${i.entityId}`, outreach_inbox: '/admin/outreach/inbox', partner_application: '/admin/applications', support_ticket: `/admin/support/${i.entityId}`,
+  agency: `/admin/agencies/${i.entityId}`, outreach_request: `/admin/outreach/requests/${i.entityId}`, outreach_inbox: '/admin/outreach/inbox', commission: `/admin/commissions/${i.entityId}`, partner_application: '/admin/applications', support_ticket: `/admin/support/${i.entityId}`,
 } as Record<string, string>)[i.entityType] ?? '/admin';
 
 export default function AdminOverview() {
@@ -62,6 +62,15 @@ export default function AdminOverview() {
                   <td className="num subtle" title={m.definitions.contribution}>Needs cost data</td><td className="num"><Money minor={c.averageBookingValueMinor} currency={c.currency} /></td></tr>))}</tbody></table></div>)}
           <dl className="kv mt-4 xs">{Object.entries(m.definitions).map(([k, v]) => <Fragment key={k}><dt>{({ gbv: 'GBV', netRevenue: 'Net revenue', grossProfit: 'Gross profit', contribution: 'Contribution' } as Record<string, string>)[k] ?? k}</dt><dd style={{ fontWeight: 400, color: 'var(--text-2)' }}>{v as string}</dd></Fragment>)}</dl>
         </section>
+
+        <Panel title="Commissions (direct-billed bookings)" pad={false} actions={<Link className="small" to="/admin/commissions">Open tracker</Link>}>
+          {!data.commissions?.byCurrency.length ? <div className="panel-body small muted">No commission bookings recorded yet.</div> : (
+            <div className="table-wrap"><table className="table table-responsive"><thead><tr><th>Currency</th><th className="num">Expected</th><th className="num">Ready to invoice</th><th className="num">Invoiced, outstanding</th><th className="num">Overdue</th><th className="num">Received this year</th></tr></thead>
+              <tbody>{data.commissions.byCurrency.map((s: any) => <tr key={s.currency}><td className="table-title">{s.currency}</td><td className="num"><Money minor={s.expectedMinor} currency={s.currency} /></td><td className="num"><Money minor={s.readyToInvoiceMinor} currency={s.currency} /></td>
+                <td className="num"><Money minor={s.invoicedOutstandingMinor} currency={s.currency} /></td><td className="num" style={s.overdueMinor ? { color: 'var(--negative)' } : undefined}><Money minor={s.overdueMinor} currency={s.currency} /></td>
+                <td className="num"><Money minor={data.commissions.receivedThisYear.find((r: any) => r.currency === s.currency)?.minor ?? 0} currency={s.currency} /></td></tr>)}</tbody></table></div>)}
+          <div className="panel-body xs subtle" style={{ paddingTop: 0 }}>Commission is revenue once invoiced (after the hotel is paid in full); expected amounts are not revenue yet.</div>
+        </Panel>
 
         <div className="grid-2">
           <Panel title="Obligations" pad={false}>

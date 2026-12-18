@@ -56,7 +56,7 @@ Run behind HTTPS (TLS-terminating proxy).
 |---|---|
 | `npm run demo` | Embedded DB, demo data, full app |
 | `npm run dev` | Dev server (Vite middleware + API, hot reload) |
-| `npm test` | 71 tests — domain, API, tenant isolation, booking & finance flows (PGlite) |
+| `npm test` | 84 tests — domain, API, tenant isolation, booking & finance flows (PGlite) |
 | `TEST_DATABASE_URL=postgres://… npm run test:pg` | Same suite against real PostgreSQL |
 | `npm run typecheck` | Server + web type-check |
 | `npm run build` / `npm start` | Production build / serve |
@@ -117,6 +117,10 @@ cancellations, payment/support costs, step-cost account management), audit log.
 request (`RFQ-`/`CRQ-`), hotel directory and contacts, sending with thread ids, reply matching, follow-up limits and
 chase dates, contract-request pipeline (requested → rates received → negotiating → signed), import of requests already
 sent, and an intake API for enquiries from a Claude chat. See [`docs/OUTREACH.md`](./docs/OUTREACH.md).
+
+**Commissions** — direct-billed bookings earning 10% of room revenue once the hotel is paid in full: room revenue,
+commission due, hotel's full-payment status, commission invoice, payments received, overdue tracking and alerts.
+See [`docs/COMMISSIONS.md`](./docs/COMMISSIONS.md).
 
 **Hotel partner** — own-hotel bookings only, net amounts only (no agency identity or sell price),
 confirm/decline requests, production and agreements.

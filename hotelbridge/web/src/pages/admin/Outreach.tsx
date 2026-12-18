@@ -193,6 +193,7 @@ export function OutreachRequest() {
           {!unsent && !r.replied_at && r.delivery === 'email' && r.follow_up_count < r.max_follow_ups && <Button variant="secondary" loading={chase.busy} onClick={() => chase.run()}>Send follow-up</Button>}
           {!unsent && <Button variant="secondary" onClick={() => { setForm({ from: r.to_email ?? '' }); setDialog('reply'); }}>Record reply</Button>}
           {nexts.length > 0 && <Button onClick={() => { setForm({ status: nexts[0] }); setDialog('status'); }}>Update status</Button>}
+          {!unsent && <Link className="btn btn-ghost" to={`/admin/commissions?from=${r.reference}`}>Add commission</Link>}
         </>} />
       <div className="stack gap-4">
         {unsent && <EmailStatus s={status} />}

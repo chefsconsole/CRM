@@ -24,6 +24,7 @@ import {
 } from '../groups/service.js';
 import { renderProposal } from '../groups/document.js';
 import { founderMetrics, operationalIssues } from '../intelligence/metrics.js';
+import { commissionIssues, listCommissions, receivedThisYear, summarise } from '../commissions/service.js';
 import { runScenario, scenarioSchema } from '../intelligence/scenarios.js';
 import { breakerState } from '../inventory/gateway.js';
 import { SandboxAdapter, type SandboxFault } from '../inventory/adapters/sandbox.js';
@@ -70,8 +71,12 @@ export function adminRoutes(ctx: AppContext) {
 
   // ------------------------------------------------------------ intelligence
   r.get('/overview', h(async (_req, res) => {
-    const [metrics, issues] = await Promise.all([founderMetrics(ctx.db, ctx.now()), operationalIssues(ctx.db, ctx.now())]);
-    res.json({ metrics, issues, environment: ctx.config.appEnv });
+    const [metrics, ops, commissionAlerts, commissions, received] = await Promise.all([
+      founderMetrics(ctx.db, ctx.now()), operationalIssues(ctx.db, ctx.now()), commissionIssues(ctx), listCommissions(ctx), receivedThisYear(ctx.db, ctx.now()),
+    ]);
+    const rank = { high: 0, medium: 1, low: 2 } as const;
+    const issues = [...ops, ...commissionAlerts].sort((a, b) => rank[a.severity] - rank[b.severity]);
+    res.json({ metrics, issues, commissions: { ...summarise(commissions, ctx.now()), receivedThisYear: received }, environment: ctx.config.appEnv });
   }));
   r.post('/scenarios', h(async (req, res) => {
     try { res.json(runScenario(parse(scenarioSchema, req.body))); } catch (e) { if (e instanceof AppError) throw e; throw badRequest((e as Error).message); }

@@ -31,6 +31,7 @@ const Con = () => import('./pages/admin/Contracts');
 const Grp = () => import('./pages/admin/Groups');
 const Net = () => import('./pages/admin/Network');
 const Out = () => import('./pages/admin/Outreach');
+const Com = () => import('./pages/admin/Commissions');
 const L = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T) => lazy(async () => ({ default: (await load())[name] }));
 const AdminBookings = L(Ops, 'AdminBookings'), AdminBookingDetail = L(Ops, 'AdminBookingDetail'), AdminFinance = L(Ops, 'AdminFinance');
 const AdminHotels = L(Cat, 'AdminHotels'), AdminHotelEdit = L(Cat, 'AdminHotelEdit');
@@ -41,6 +42,7 @@ const AdminApplications = L(Net, 'AdminApplications'), AdminSupport = L(Net, 'Ad
 const AdminScenarios = L(Net, 'AdminScenarios'), AdminAudit = L(Net, 'AdminAudit'), AdminStaff = L(Net, 'AdminStaff');
 const OutreachJapan = L(Out, 'OutreachJapan'), OutreachList = L(Out, 'OutreachList'), OutreachCampaign = L(Out, 'OutreachCampaign'), OutreachRequest = L(Out, 'OutreachRequest');
 const OutreachHotels = L(Out, 'OutreachHotels'), OutreachImport = L(Out, 'OutreachImport'), OutreachInbox = L(Out, 'OutreachInbox');
+const Commissions = L(Com, 'Commissions'), CommissionDetail = L(Com, 'CommissionDetail');
 const PartnerOverview = lazy(() => import('./pages/partner/Overview'));
 
 const AGENT_NAV: NavGroup[] = [{ items: [
@@ -63,6 +65,7 @@ const ADMIN_NAV: NavGroup[] = [
     { to: '/admin/outreach/japan', label: 'Japan tracker', icon: 'pin' },
     { to: '/admin/support', label: 'Support', icon: 'help' },
     { to: '/admin/finance', label: 'Finance', icon: 'coins' },
+    { to: '/admin/commissions', label: 'Commissions', icon: 'receipt' },
   ] },
   { label: 'Supply', items: [
     { to: '/admin/hotels', label: 'Hotels', icon: 'building' },
@@ -118,6 +121,8 @@ function App() {
           <Route path="bookings" element={<AdminBookings />} />
           <Route path="bookings/:id" element={<AdminBookingDetail />} />
           <Route path="finance" element={<AdminFinance />} />
+          <Route path="commissions" element={<Commissions />} />
+          <Route path="commissions/:id" element={<CommissionDetail />} />
           <Route path="hotels" element={<AdminHotels />} />
           <Route path="hotels/:id" element={<AdminHotelEdit />} />
           <Route path="contracts" element={<AdminContracts />} />

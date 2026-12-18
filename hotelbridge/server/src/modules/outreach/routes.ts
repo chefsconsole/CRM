@@ -7,6 +7,7 @@ import { AppError, notFound, unauthorized } from '../../lib/errors.js';
 import { rateLimit } from '../../lib/rateLimit.js';
 import { log } from '../../lib/log.js';
 import { requireStaff } from '../auth/middleware.js';
+import { commissionSchema, createCommission } from '../commissions/service.js';
 import {
   addNote, addRequests, campaignSchema, createCampaign, editDraft, editRequestSchema, handleDeliveryEvent, handleInbound, hotelInputSchema,
   importSent, inboundSchema, intake, intakeSchema, manualSendSchema, recordManualSend, sendFollowUp, sendRequest, setStatus, statusSchema,
@@ -159,6 +160,21 @@ export function intakeRoutes(ctx: AppContext) {
     if (!safeEqual(bearer(req), token)) throw unauthorized('Invalid intake token.');
     const input = parse(intakeSchema, req.body);
     res.status(201).json(await intake(ctx, input, String(req.get('x-intake-source') ?? 'chat').slice(0, 40)));
+  }));
+  // Confirmed direct-billed bookings that earn commission (e.g. a group that went ahead with the hotel).
+  r.post('/commissions', h(async (req, res) => {
+    const token = ctx.config.intakeApiToken;
+    if (!token) throw new AppError(503, 'INTAKE_NOT_CONFIGURED', 'Intake is not configured (INTAKE_API_TOKEN is not set).');
+    if (!safeEqual(bearer(req), token)) throw unauthorized('Invalid intake token.');
+    const input = parse(commissionSchema, req.body);
+    try {
+      const out = await createCommission(ctx, input, null, 'chat');
+      await ctx.db.query('INSERT INTO intake_log (source, payload, result, ok) VALUES ($1,$2,$3,true)', ['chat:commission', JSON.stringify(input), JSON.stringify(out)]);
+      res.status(201).json(out);
+    } catch (e) {
+      await ctx.db.query('INSERT INTO intake_log (source, payload, result, ok) VALUES ($1,$2,$3,false)', ['chat:commission', JSON.stringify(input), JSON.stringify({ error: (e as Error).message })]);
+      throw e;
+    }
   }));
   return r;
 }
