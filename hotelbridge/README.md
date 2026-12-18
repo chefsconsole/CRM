@@ -56,7 +56,7 @@ Run behind HTTPS (TLS-terminating proxy).
 |---|---|
 | `npm run demo` | Embedded DB, demo data, full app |
 | `npm run dev` | Dev server (Vite middleware + API, hot reload) |
-| `npm test` | 53 tests — domain, API, tenant isolation, booking & finance flows (PGlite) |
+| `npm test` | 71 tests — domain, API, tenant isolation, booking & finance flows (PGlite) |
 | `TEST_DATABASE_URL=postgres://… npm run test:pg` | Same suite against real PostgreSQL |
 | `npm run typecheck` | Server + web type-check |
 | `npm run build` / `npm start` | Production build / serve |
@@ -113,6 +113,11 @@ realised, GBV vs net revenue vs gross profit vs contribution, obligations, suppl
 hotel production, Group Desk conversion), operational-issues queue, scenario model (segmented take rates,
 cancellations, payment/support costs, step-cost account management), audit log.
 
+**Outreach** — HotelBridge's own hotel requests: campaigns (with a separate Japan tracker), a code per hotel
+request (`RFQ-`/`CRQ-`), hotel directory and contacts, sending with thread ids, reply matching, follow-up limits and
+chase dates, contract-request pipeline (requested → rates received → negotiating → signed), import of requests already
+sent, and an intake API for enquiries from a Claude chat. See [`docs/OUTREACH.md`](./docs/OUTREACH.md).
+
 **Hotel partner** — own-hotel bookings only, net amounts only (no agency identity or sell price),
 confirm/decline requests, production and agreements.
 
@@ -123,7 +128,7 @@ confirm/decline requests, production and agreements.
 | Third-party supplier inventory | Commercial agreement permitting onward distribution, API certification, credentials, adapter implementation (boundary and tests exist). |
 | Real contracted hotels | Signed contracts; content, licensed photography and rates entered or imported. |
 | Online payments | A payment provider account (e.g. card/bank checkout with tokenisation). Today payments are recorded manually; no card data is ever handled. |
-| Email delivery | Transactional email provider for confirmations, Group Desk enquiries and password resets. Today enquiries are copy-and-send and recorded manually. |
+| Email delivery | Outreach sending is built (Resend adapter) but **off**: needs a business mailbox, verified domain and Resend key — see docs/OUTREACH.md. Booking confirmations and password resets are not emailed yet. |
 | Password reset / MFA / SSO | Needs email delivery; MFA recommended for staff before launch. |
 | Legal & tax | Terms, privacy notice, invoicing requirements, VAT/GST treatment, agent-vs-principal revenue recognition — professional review per market. Company details in the footer are intentionally blank until verified. |
 | Operations at scale | Shared rate-limit store, centralised logging/alerting, backups, PDF rendering service, multiple app instances. |

@@ -7,6 +7,7 @@ import { connect } from './db/connect.js';
 import { createContext } from './context.js';
 import { createApp } from './app.js';
 import { reconcileAll } from './modules/bookings/service.js';
+import { chaseSweep } from './modules/outreach/service.js';
 import { log } from './lib/log.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +40,9 @@ async function main() {
   // Resolve bookings whose supplier outcome is unknown. Lookups only — never re-books.
   const timer = setInterval(() => { reconcileAll(ctx).catch((e) => log.error('reconciliation sweep failed', { error: e.message })); }, 60_000);
   timer.unref();
+  // Due chasers: sent automatically only for campaigns that opted in and only with a configured mailer.
+  const chaser = setInterval(() => { chaseSweep(ctx).catch((e) => log.error('chase sweep failed', { error: e.message })); }, 15 * 60_000);
+  chaser.unref();
 
   app.listen(config.port, () => log.info(`HotelBridge listening on http://localhost:${config.port}`, { environment: config.appEnv, database: db.driver }));
 }

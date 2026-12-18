@@ -132,6 +132,16 @@ export async function operationalIssues(q: Queryable, now = new Date()): Promise
   push(agenciesPending, (r) => ({ severity: 'medium', kind: 'agency_verification', title: `${r.name}: awaiting verification`, detail: 'Verify the agency before it can book.', entityType: 'agency', entityId: r.id, at: r.created_at }));
   push(apps, (r) => ({ severity: 'low', kind: 'partner_application', title: `${r.organisation}: new ${r.kind} application`, detail: 'Review the partner application.', entityType: 'partner_application', entityId: r.id, at: r.created_at }));
   push(tickets, (r) => ({ severity: r.priority === 'urgent' ? 'high' : 'medium', kind: 'support', title: `${r.reference}: ${r.subject}`, detail: 'Open support request.', entityType: 'support_ticket', entityId: r.id, at: r.updated_at }));
+  const [chase, bounced, unmatched] = await Promise.all([
+    q.query(`SELECT r.id, r.reference, h.name, c.code, r.next_chase_at, r.follow_up_count FROM outreach_requests r JOIN outreach_hotels h ON h.id = r.outreach_hotel_id
+              JOIN outreach_campaigns c ON c.id = r.campaign_id WHERE r.next_chase_at <= $1 AND r.replied_at IS NULL ORDER BY r.next_chase_at LIMIT 50`, [now]),
+    q.query(`SELECT r.id, r.reference, h.name FROM outreach_requests r JOIN outreach_hotels h ON h.id = r.outreach_hotel_id WHERE r.delivery_status IN ('bounced','failed','complained')
+              AND r.status IN ('sent','requested')`),
+    q.query(`SELECT count(*)::int AS n FROM inbound_emails WHERE matched_request_id IS NULL`),
+  ]);
+  push(chase, (r) => ({ severity: 'medium', kind: 'outreach_chase', title: `${r.reference}: chase ${r.name} (${r.code})`, detail: `No reply yet; ${r.follow_up_count} follow-up(s) sent.`, entityType: 'outreach_request', entityId: r.id, at: r.next_chase_at }));
+  push(bounced, (r) => ({ severity: 'high', kind: 'outreach_bounce', title: `${r.reference}: email to ${r.name} bounced`, detail: 'Find another contact and resend.', entityType: 'outreach_request', entityId: r.id, at: null }));
+  if ((unmatched[0] as any).n > 0) issues.push({ severity: 'medium', kind: 'inbox_unmatched', title: `${(unmatched[0] as any).n} hotel email(s) not matched to a request`, detail: 'Assign them in Outreach → Inbox.', entityType: 'outreach_inbox', entityId: 'inbox', at: null });
   const rank = { high: 0, medium: 1, low: 2 };
   return issues.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }

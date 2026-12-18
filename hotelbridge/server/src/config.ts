@@ -25,6 +25,15 @@ export interface Config {
   supplierTimeoutMs: number;
   offerTtlMinutes: number;
   groupResponseSlaHours: number;
+  email: {
+    provider: 'disabled' | 'dev_outbox' | 'resend';
+    liveSendEnabled: boolean;          // second switch: real email leaves only when this is also true
+    resendApiKey: string | undefined;
+    messageIdDomain: string;
+    inboundWebhookSecret: string | undefined;
+    resendWebhookSecret: string | undefined;
+  };
+  intakeApiToken: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -48,5 +57,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     supplierTimeoutMs: Number(env.SUPPLIER_TIMEOUT_MS ?? 8000),
     offerTtlMinutes: Number(env.OFFER_TTL_MINUTES ?? 30),
     groupResponseSlaHours: Number(env.GROUP_RESPONSE_SLA_HOURS ?? 24),
+    email: {
+      // Default: a local development outbox outside production, nothing at all in production.
+      provider: (env.EMAIL_PROVIDER as Config['email']['provider']) ?? (isProduction ? 'disabled' : 'dev_outbox'),
+      liveSendEnabled: bool(env.OUTREACH_LIVE_SEND, false),
+      resendApiKey: env.RESEND_API_KEY || undefined,
+      messageIdDomain: env.EMAIL_MESSAGE_ID_DOMAIN || 'hotelbridge.co',
+      inboundWebhookSecret: env.INBOUND_EMAIL_WEBHOOK_SECRET || undefined,
+      resendWebhookSecret: env.RESEND_WEBHOOK_SECRET || undefined,
+    },
+    intakeApiToken: env.INTAKE_API_TOKEN || undefined,
   };
 }

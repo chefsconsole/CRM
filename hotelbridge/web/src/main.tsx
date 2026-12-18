@@ -30,6 +30,7 @@ const Cat = () => import('./pages/admin/Catalogue');
 const Con = () => import('./pages/admin/Contracts');
 const Grp = () => import('./pages/admin/Groups');
 const Net = () => import('./pages/admin/Network');
+const Out = () => import('./pages/admin/Outreach');
 const L = <T extends Record<string, any>>(load: () => Promise<T>, name: keyof T) => lazy(async () => ({ default: (await load())[name] }));
 const AdminBookings = L(Ops, 'AdminBookings'), AdminBookingDetail = L(Ops, 'AdminBookingDetail'), AdminFinance = L(Ops, 'AdminFinance');
 const AdminHotels = L(Cat, 'AdminHotels'), AdminHotelEdit = L(Cat, 'AdminHotelEdit');
@@ -38,6 +39,8 @@ const AdminGroups = L(Grp, 'AdminGroups'), AdminGroupDetail = L(Grp, 'AdminGroup
 const AdminAgencies = L(Net, 'AdminAgencies'), AdminAgencyDetail = L(Net, 'AdminAgencyDetail'), AdminPricing = L(Net, 'AdminPricing'), AdminSuppliers = L(Net, 'AdminSuppliers');
 const AdminApplications = L(Net, 'AdminApplications'), AdminSupport = L(Net, 'AdminSupport'), AdminSupportDetail = L(Net, 'AdminSupportDetail');
 const AdminScenarios = L(Net, 'AdminScenarios'), AdminAudit = L(Net, 'AdminAudit'), AdminStaff = L(Net, 'AdminStaff');
+const OutreachJapan = L(Out, 'OutreachJapan'), OutreachList = L(Out, 'OutreachList'), OutreachCampaign = L(Out, 'OutreachCampaign'), OutreachRequest = L(Out, 'OutreachRequest');
+const OutreachHotels = L(Out, 'OutreachHotels'), OutreachImport = L(Out, 'OutreachImport'), OutreachInbox = L(Out, 'OutreachInbox');
 const PartnerOverview = lazy(() => import('./pages/partner/Overview'));
 
 const AGENT_NAV: NavGroup[] = [{ items: [
@@ -56,6 +59,8 @@ const ADMIN_NAV: NavGroup[] = [
   { label: 'Operations', items: [
     { to: '/admin/bookings', label: 'Bookings', icon: 'calendar' },
     { to: '/admin/groups', label: 'Group Desk', icon: 'groups' },
+    { to: '/admin/outreach', label: 'Outreach', icon: 'inbox', end: true },
+    { to: '/admin/outreach/japan', label: 'Japan tracker', icon: 'pin' },
     { to: '/admin/support', label: 'Support', icon: 'help' },
     { to: '/admin/finance', label: 'Finance', icon: 'coins' },
   ] },
@@ -120,6 +125,13 @@ function App() {
           <Route path="contracts/:id" element={<AdminContractDetail />} />
           <Route path="groups" element={<AdminGroups />} />
           <Route path="groups/:id" element={<AdminGroupDetail />} />
+          <Route path="outreach" element={<OutreachList />} />
+          <Route path="outreach/japan" element={<OutreachJapan />} />
+          <Route path="outreach/campaigns/:id" element={<OutreachCampaign />} />
+          <Route path="outreach/requests/:id" element={<OutreachRequest />} />
+          <Route path="outreach/hotels" element={<OutreachHotels />} />
+          <Route path="outreach/import" element={<OutreachImport />} />
+          <Route path="outreach/inbox" element={<OutreachInbox />} />
           <Route path="agencies" element={<AdminAgencies />} />
           <Route path="agencies/:id" element={<AdminAgencyDetail />} />
           <Route path="pricing" element={<AdminPricing />} />

@@ -6,7 +6,7 @@ import { fmtRelative, pct } from '../../lib/format';
 
 const linkFor = (i: any) => ({
   booking: `/admin/bookings/${i.entityId}`, group_enquiry: `/admin/groups/${i.entityId}`, contract: `/admin/contracts/${i.entityId}`,
-  agency: `/admin/agencies/${i.entityId}`, partner_application: '/admin/applications', support_ticket: `/admin/support/${i.entityId}`,
+  agency: `/admin/agencies/${i.entityId}`, outreach_request: `/admin/outreach/requests/${i.entityId}`, outreach_inbox: '/admin/outreach/inbox', partner_application: '/admin/applications', support_ticket: `/admin/support/${i.entityId}`,
 } as Record<string, string>)[i.entityType] ?? '/admin';
 
 export default function AdminOverview() {
