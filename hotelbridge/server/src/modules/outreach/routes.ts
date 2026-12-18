@@ -7,6 +7,7 @@ import { AppError, notFound, unauthorized } from '../../lib/errors.js';
 import { rateLimit } from '../../lib/rateLimit.js';
 import { log } from '../../lib/log.js';
 import { requireStaff } from '../auth/middleware.js';
+import { sendCsv, toCsv } from '../../lib/csv.js';
 import { commissionSchema, createCommission } from '../commissions/service.js';
 import {
   addNote, addRequests, campaignSchema, createCampaign, editDraft, editRequestSchema, handleDeliveryEvent, handleInbound, hotelInputSchema,
@@ -101,6 +102,21 @@ export function outreachAdminRoutes(ctx: AppContext) {
     res.json(await handleInbound(ctx, { from: b.from, to: [], subject: `${b.subject} [${r2.reference}]`, text: b.text }));
   }));
 
+  r.get('/export.csv', h(async (req, res) => {
+    // One sheet per tracker (main or japan), or one campaign with ?campaign=CODE.
+    const tracker = req.query.tracker === 'japan' ? 'japan' : 'main';
+    const code = typeof req.query.campaign === 'string' ? req.query.campaign.toUpperCase() : null;
+    const rows = await ctx.db.query<any>(
+      `SELECT c.code, c.name AS campaign, c.kind, r.reference, h.name AS hotel, h.city, h.country_code, hc.name AS contact, r.to_email, r.status, r.mailbox,
+              r.delivery, r.sent_at, r.delivery_status, r.follow_up_count, r.next_chase_at, r.replied_at, r.last_reply_snippet, r.thread_id, r.notes
+         FROM outreach_requests r JOIN outreach_campaigns c ON c.id = r.campaign_id JOIN outreach_hotels h ON h.id = r.outreach_hotel_id
+         LEFT JOIN hotel_contacts hc ON hc.id = r.contact_id
+        WHERE ${code ? 'c.code = $1' : 'c.tracker = $1'} ORDER BY c.code, h.city, h.name`, [code ?? tracker]);
+    sendCsv(res, `hotelbridge-${code ?? tracker}-requests-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(
+      ['campaign_code', 'campaign', 'type', 'request_code', 'hotel', 'city', 'country', 'contact', 'email', 'status', 'mailbox', 'sent_via', 'sent_at', 'delivery', 'follow_ups', 'next_chase', 'replied_at', 'last_reply', 'thread_id', 'notes'],
+      rows.map((r) => [r.code, r.campaign, r.kind === 'group_rfq' ? 'Group RFQ' : 'Contract request', r.reference, r.hotel, r.city, r.country_code, r.contact, r.to_email, STATUS_LABEL[r.status] ?? r.status,
+        r.mailbox, r.delivery, r.sent_at, r.delivery_status, r.follow_up_count, r.next_chase_at, r.replied_at, r.last_reply_snippet, r.thread_id, r.notes])));
+  }));
   r.post('/import', h(async (req, res) => {
     const b = parse(z.object({ csv: z.string().min(20).max(2_000_000), dryRun: z.boolean().default(true) }), req.body);
     res.json(await importSent(ctx, b.csv, { dryRun: b.dryRun, actor: me(req) }));

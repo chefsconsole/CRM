@@ -42,7 +42,7 @@ export function OutreachList({ japan = false }: { japan?: boolean }) {
   return (
     <div className="page">
       <PageHead title={tracker === 'japan' ? 'Japan tracker' : 'Outreach'} subtitle="HotelBridge's own requests to hotels: group RFQs and yearly contract requests. Every hotel request has its own code."
-        actions={<><Link className="btn btn-secondary" to="/admin/outreach/import">Import sent requests</Link><Button icon="plus" onClick={() => setOpen(true)}>New campaign</Button></>} />
+        actions={<><a className="btn btn-secondary" href={`/api/admin/outreach/export.csv?tracker=${tracker}`}>Export CSV</a><Link className="btn btn-secondary" to="/admin/outreach/import">Import sent requests</Link><Button icon="plus" onClick={() => setOpen(true)}>New campaign</Button></>} />
       <div className="stack gap-4">
         <div className="segmented" role="group" aria-label="Tracker">
           <button aria-pressed={tracker === 'main'} onClick={() => navigate('/admin/outreach')}>Main</button>
@@ -106,7 +106,7 @@ export function OutreachCampaign() {
     <div className="page">
       <PageHead back={{ to: `/admin/outreach${c.tracker === 'japan' ? '/japan' : ''}`, label: c.tracker === 'japan' ? 'Japan tracker' : 'Outreach' }} title={`${c.code} · ${c.name}`}
         subtitle={`${c.kind === 'group_rfq' ? 'Group RFQ' : 'Contract request'} · chase after ${c.chase_after_days} days · up to ${c.max_follow_ups} follow-ups${c.auto_follow_up ? ' (automatic)' : ' (manual)'}`}
-        actions={<><Button variant="secondary" onClick={openSettings}>Settings</Button><Button variant="secondary" icon="plus" onClick={() => setDialog('hotels')}>Add hotels</Button><Button disabled={!drafts} onClick={() => { setSendResult(null); setDialog('sendAll'); }}>Send {drafts} draft{drafts === 1 ? '' : 's'}</Button></>} />
+        actions={<><a className="btn btn-secondary" href={`/api/admin/outreach/export.csv?campaign=${c.code}`}>Export CSV</a><Button variant="secondary" onClick={openSettings}>Settings</Button><Button variant="secondary" icon="plus" onClick={() => setDialog('hotels')}>Add hotels</Button><Button disabled={!drafts} onClick={() => { setSendResult(null); setDialog('sendAll'); }}>Send {drafts} draft{drafts === 1 ? '' : 's'}</Button></>} />
       <div className="stack gap-4">
         <EmailStatus s={status} />
         {(!c.mailbox || !c.signature) && <Notice tone="warn">Set a sending mailbox and signature in Settings before sending.</Notice>}

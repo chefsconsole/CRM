@@ -290,3 +290,71 @@ ${co.bankDetails ? `<p><span class="label">Bank details</span><br>${esc(co.bankD
 <p class="muted">${esc([co.address, co.taxId && `Tax ID ${co.taxId}`, co.billingEmail].filter(Boolean).join(' · '))}</p>
 </div></body></html>`;
 }
+
+// ------------------------------------------------------------------ CSV import
+
+const importRow = z.object({
+  hotel: z.string().trim().min(2).optional(),
+  outreach_reference: z.string().trim().toUpperCase().optional(),
+  guest_or_group: z.string().trim().min(2),
+  check_in: date, check_out: date,
+  currency: z.string().trim().length(3).toUpperCase(),
+  room_revenue: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, 'use a decimal like 12450.00'),
+  commission_rate: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, 'use a percentage like 10').optional(),
+  room_nights: z.string().trim().regex(/^\d+$/).optional(),
+  hotel_booking_ref: z.string().trim().optional(),
+  payment_terms_days: z.string().trim().regex(/^\d+$/).optional(),
+  hotel_paid_in_full_at: date.optional(),
+  notes: z.string().trim().optional(),
+});
+
+const toMinor = (v: string) => { const [a, b = ''] = v.split('.'); return Number(a) * 100 + Number(b.padEnd(2, '0')); };
+
+/** All-or-nothing commission import with a dry-run preview. Rows matching an existing booking are skipped. */
+export async function importCommissions(ctx: AppContext, csv: string, opts: { dryRun: boolean; actor: string | null }) {
+  const { parseCsv } = await import('../../lib/csv.js');
+  const rows = parseCsv(csv);
+  if (rows.length < 2) throw badRequest('The file needs a header row and at least one booking.');
+  const header = rows[0].map((h) => h.trim().toLowerCase());
+  const missing = ['guest_or_group', 'check_in', 'check_out', 'currency', 'room_revenue'].filter((c) => !header.includes(c));
+  if (missing.length) throw badRequest(`Missing columns: ${missing.join(', ')}`);
+  if (!header.includes('hotel') && !header.includes('outreach_reference')) throw badRequest('Add a "hotel" or "outreach_reference" column.');
+  const errors: string[] = [];
+  const parsed: { line: number; input: CommissionInput; paidAt?: string; preview: any }[] = [];
+  const t = today(ctx.now());
+  rows.slice(1).forEach((cells, i) => {
+    const line = i + 2;
+    const obj = Object.fromEntries(header.map((h, k) => [h, (cells[k] ?? '').trim()]).filter(([, v]) => v !== ''));
+    const p = importRow.safeParse(obj);
+    if (!p.success) { errors.push(`Row ${line}: ${p.error.issues.map((x) => `${x.path.join('.')} ${x.message}`).join('; ')}`); return; }
+    const d = p.data;
+    if (!d.hotel && !d.outreach_reference) { errors.push(`Row ${line}: give hotel or outreach_reference`); return; }
+    if (d.check_out <= d.check_in) { errors.push(`Row ${line}: check_out must be after check_in`); return; }
+    if (d.hotel_paid_in_full_at && d.hotel_paid_in_full_at > t) { errors.push(`Row ${line}: hotel_paid_in_full_at is in the future`); return; }
+    const rateBps = d.commission_rate ? Math.round(toMinor(d.commission_rate)) : 1000;
+    if (rateBps > 5000) { errors.push(`Row ${line}: commission_rate above 50%`); return; }
+    const input = commissionSchema.parse({
+      hotelName: d.hotel, outreachReference: d.outreach_reference, guestOrGroup: d.guest_or_group, hotelBookingRef: d.hotel_booking_ref,
+      checkIn: d.check_in, checkOut: d.check_out, roomNights: d.room_nights ? Number(d.room_nights) : undefined, currency: d.currency,
+      roomRevenueMinor: toMinor(d.room_revenue), commissionRateBps: rateBps, paymentTermsDays: d.payment_terms_days ? Number(d.payment_terms_days) : 30, notes: d.notes,
+    });
+    parsed.push({ line, input, paidAt: d.hotel_paid_in_full_at, preview: { line, hotel: d.hotel ?? d.outreach_reference, guestOrGroup: d.guest_or_group, checkIn: d.check_in, commission: formatMoney(applyBps(input.roomRevenueMinor, rateBps), input.currency) } });
+  });
+  for (const p of parsed) {
+    if (p.input.outreachReference && !(await ctx.db.one('SELECT 1 FROM outreach_requests WHERE reference = $1', [p.input.outreachReference]))) errors.push(`Row ${p.line}: no outreach request ${p.input.outreachReference}`);
+  }
+  if (errors.length) throw badRequest(`The import has ${errors.length} problem(s). Nothing was imported.`, errors);
+  for (const p of parsed) {
+    const dup = await ctx.db.one(`SELECT 1 FROM commissions WHERE lower(guest_or_group) = lower($1) AND check_in = $2 AND (lower(hotel_name) = lower($3) OR outreach_request_id = (SELECT id FROM outreach_requests WHERE reference = $4))`,
+      [p.input.guestOrGroup, p.input.checkIn, p.input.hotelName ?? '', p.input.outreachReference ?? '']);
+    p.preview.action = dup ? 'skip_existing' : 'create';
+  }
+  if (opts.dryRun) return { dryRun: true, rows: parsed.map((p) => p.preview), created: 0 };
+  const references: string[] = [];
+  for (const p of parsed.filter((x) => x.preview.action === 'create')) {
+    const c = await createCommission(ctx, p.input, opts.actor, 'import');
+    if (p.paidAt) await setHotelPayment(ctx, c.id, { status: 'paid_in_full', paidInFullAt: p.paidAt, note: 'Imported' }, opts.actor);
+    references.push(c.reference);
+  }
+  return { dryRun: false, rows: parsed.map((p) => p.preview), created: references.length, references };
+}

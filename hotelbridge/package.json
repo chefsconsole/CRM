@@ -4,7 +4,9 @@
   "private": true,
   "description": "HotelBridge Global — curated B2B hotel distribution network: agent portal, contracted hotel engine, booking lifecycle, Group Desk and commercial intelligence.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "tsx watch --clear-screen=false server/src/index.ts",
     "demo": "APP_ENV=demo DEMO_SEED=true tsx server/src/index.ts",
@@ -22,6 +24,7 @@
   "dependencies": {
     "@electric-sql/pglite": "0.2.17",
     "@fontsource-variable/inter": "5.1.1",
+    "@modelcontextprotocol/sdk": "1.19.1",
     "cookie-parser": "1.4.7",
     "express": "4.21.2",
     "pg": "8.13.1",

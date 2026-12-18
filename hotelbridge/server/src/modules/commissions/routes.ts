@@ -5,8 +5,9 @@ import { h, parse, user } from '../../lib/http.js';
 import { notFound } from '../../lib/errors.js';
 import { isIsoDate } from '../../lib/dates.js';
 import { requireStaff } from '../auth/middleware.js';
+import { sendCsv, toCsv } from '../../lib/csv.js';
 import {
-  closeCommission, COMMISSION_STATUS_LABEL, commissionSchema, commissionStatus, createCommission, issueInvoice, listCommissions, receivedThisYear,
+  closeCommission, importCommissions, COMMISSION_STATUS_LABEL, commissionSchema, commissionStatus, createCommission, issueInvoice, listCommissions, receivedThisYear,
   recordPayment, renderCommissionInvoice, sendReminder, setHotelPayment, summarise, updateRevenue,
 } from './service.js';
 
@@ -23,6 +24,20 @@ export function commissionRoutes(ctx: AppContext) {
     res.json({ commissions: rows, summary: summarise(rows, ctx.now()), receivedThisYear: await receivedThisYear(ctx.db, ctx.now()), labels: COMMISSION_STATUS_LABEL, email: ctx.mailer.status() });
   }));
   r.post('/', h(async (req, res) => { res.status(201).json(await createCommission(ctx, parse(commissionSchema, req.body), me(req))); }));
+  r.get('/export.csv', h(async (_req, res) => {
+    const rows = await listCommissions(ctx);
+    const m = (v: number) => (v / 100).toFixed(2);
+    sendCsv(res, `hotelbridge-commissions-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(
+      ['reference', 'hotel', 'guest_or_group', 'hotel_booking_ref', 'outreach_reference', 'check_in', 'check_out', 'room_nights', 'currency', 'room_revenue', 'commission_rate_pct',
+        'commission_due', 'hotel_payment', 'hotel_paid_in_full_at', 'invoice_number', 'invoice_sent_at', 'invoice_due_at', 'received', 'outstanding', 'status', 'reminders', 'notes'],
+      rows.map((c) => [c.reference, c.hotel_name, c.guest_or_group, c.hotel_booking_ref, c.outreach_reference, c.check_in, c.check_out, c.room_nights, c.currency, m(c.room_revenue_minor),
+        (c.commission_rate_bps / 100).toFixed(2), m(c.commission_due_minor), c.hotel_payment_status, c.hotel_paid_in_full_at, c.invoice_number, c.invoice_sent_at, c.invoice_due_at,
+        m(c.received_minor), m(c.outstanding_minor), COMMISSION_STATUS_LABEL[c.status as keyof typeof COMMISSION_STATUS_LABEL], c.reminder_count, c.notes])));
+  }));
+  r.post('/import', h(async (req, res) => {
+    const b = parse(z.object({ csv: z.string().min(20).max(2_000_000), dryRun: z.boolean().default(true) }), req.body);
+    res.json(await importCommissions(ctx, b.csv, { dryRun: b.dryRun, actor: me(req) }));
+  }));
   r.get('/:id', h(async (req, res) => {
     const c = await ctx.db.one<any>(`SELECT c.*, r.reference AS outreach_reference FROM commissions c LEFT JOIN outreach_requests r ON r.id = c.outreach_request_id WHERE c.id = $1`, [req.params.id]);
     if (!c) throw notFound('Commission');

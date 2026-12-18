@@ -53,17 +53,36 @@ function NewCommission({ onClose, prefill }: { onClose: () => void; prefill?: Re
   );
 }
 
+const IMPORT_HEADER = 'hotel,outreach_reference,guest_or_group,hotel_booking_ref,check_in,check_out,room_nights,currency,room_revenue,commission_rate,payment_terms_days,hotel_paid_in_full_at,notes\n';
+function ImportCommissions({ onClose }: { onClose: () => void }) {
+  const [csv, setCsv] = useState(IMPORT_HEADER);
+  const [result, setResult] = useState<any>(null);
+  const run = useAction(async (dryRun: boolean) => setResult(await post('/admin/commissions/import', { csv, dryRun })));
+  return (
+    <Dialog title="Import commission bookings" onClose={onClose} footer={<><Button variant="secondary" onClick={() => (result && !result.dryRun ? window.location.reload() : onClose())}>Close</Button><Button variant="secondary" loading={run.busy} onClick={() => run.run(true)}>Preview</Button><Button loading={run.busy} disabled={!result?.dryRun} onClick={() => run.run(false)}>Import</Button></>}>
+      <div className="stack gap-3">
+        <p className="small muted">Required: <code>guest_or_group, check_in, check_out, currency, room_revenue</code> and <code>hotel</code> or <code>outreach_reference</code>. Optional: <code>commission_rate</code> (%, default 10), <code>room_nights, hotel_booking_ref, payment_terms_days, hotel_paid_in_full_at, notes</code>. Any invalid row stops the whole import; existing bookings are skipped.</p>
+        <textarea className="textarea code-block" style={{ minHeight: 180 }} value={csv} onChange={(e) => { setCsv(e.target.value); setResult(null); }} aria-label="CSV" />
+        <ErrorNotice error={run.error} />
+        {run.error?.details && Array.isArray(run.error.details) && typeof run.error.details[0] === 'string' && <div className="code-block">{run.error.details.join('\n')}</div>}
+        {result && <div className="code-block">{result.dryRun ? 'Preview — nothing written yet\n' : `Imported ${result.created}\n`}{result.rows.map((r: any) => `Row ${r.line}: ${r.hotel} · ${r.guestOrGroup} · ${r.checkIn} → ${r.commission} ${r.action === 'create' ? '' : '(already recorded, skipped)'}`).join('\n')}</div>}
+      </div>
+    </Dialog>
+  );
+}
+
 export function Commissions() {
   const [params, setParams] = useSearchParams();
   const filter = params.get('status') ?? '';
   const { data, error, loading } = useApi<any>('/admin/commissions');
   const navigate = useNavigate();
   const [open, setOpen] = useState(!!params.get('from'));
+  const [importing, setImporting] = useState(false);
   const rows = (data?.commissions ?? []).filter((c: any) => !filter || filter.split(',').includes(c.status));
   return (
     <div className="page">
       <PageHead title="Commissions" subtitle="Direct-billed bookings: the hotel collects from the client and pays HotelBridge commission on room revenue once it has been paid in full."
-        actions={<Button icon="plus" onClick={() => setOpen(true)}>Add booking</Button>} />
+        actions={<><a className="btn btn-secondary" href="/api/admin/commissions/export.csv">Export CSV</a><Button variant="secondary" onClick={() => setImporting(true)}>Import CSV</Button><Button icon="plus" onClick={() => setOpen(true)}>Add booking</Button></>} />
       <ErrorNotice error={error} />
       {loading || !data ? <LoadingRows /> : (
         <div className="stack gap-6">
@@ -94,6 +113,7 @@ export function Commissions() {
           </div>
         </div>
       )}
+      {importing && <ImportCommissions onClose={() => setImporting(false)} />}
       {open && <NewCommission onClose={() => setOpen(false)} prefill={params.get('from') ? { outreachReference: params.get('from')! } : undefined} />}
     </div>
   );

@@ -11,7 +11,7 @@ declare global {
 
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 // Endpoints that establish a session or accept anonymous submissions; they never act on an existing session.
-const CSRF_EXEMPT = ['/api/auth/login', '/api/auth/register', '/api/auth/forgot', '/api/auth/reset', '/api/public/', '/api/intake/', '/api/webhooks/'];
+const CSRF_EXEMPT = ['/api/auth/login', '/api/auth/register', '/api/auth/forgot', '/api/auth/reset', '/api/public/', '/api/intake/', '/api/webhooks/', '/api/mcp'];
 
 /** Attach the session user (if any) and enforce CSRF on state-changing requests. */
 export function sessionMiddleware(ctx: AppContext) {

@@ -7,6 +7,7 @@ import { isIsoDate } from '../../lib/dates.js';
 import { nextReference } from '../../lib/refs.js';
 import { audit } from '../../lib/audit.js';
 import { EmailNotConfigured } from './mailer.js';
+import { parseCsv } from '../../lib/csv.js';
 
 // ------------------------------------------------------------------ vocabulary
 
@@ -497,28 +498,6 @@ const importRow = z.object({
   follow_up_count: z.string().trim().optional(),
   notes: z.string().trim().optional(),
 });
-
-function parseCsv(text: string): string[][] {
-  // RFC 4180-style: quoted fields may contain commas, quotes ("") and newlines.
-  const rows: string[][] = [];
-  let row: string[] = [], field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (ch === '"') quoted = false; else field += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some((c) => c.trim() !== '')) rows.push(row);
-      row = [];
-    } else field += ch;
-  }
-  row.push(field);
-  if (row.some((c) => c.trim() !== '')) rows.push(row);
-  return rows;
-}
 
 /**
  * Import requests that were already sent from a mailbox (all-or-nothing). With dryRun, nothing is
