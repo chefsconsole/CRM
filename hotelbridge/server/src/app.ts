@@ -13,6 +13,7 @@ import { adminRoutes } from './modules/admin/routes.js';
 import { partnerRoutes } from './modules/partner/routes.js';
 import { commissionRoutes } from './modules/commissions/routes.js';
 import { mcpRoutes } from './modules/mcp/server.js';
+import { cronRoutes } from './modules/cron/routes.js';
 import { emailWebhookRoutes, intakeRoutes, outreachAdminRoutes } from './modules/outreach/routes.js';
 
 export function createApp(ctx: AppContext) {
@@ -68,6 +69,7 @@ export function createApp(ctx: AppContext) {
   app.use('/api/agent', agentRoutes(ctx));
   app.use('/api/intake', intakeRoutes(ctx));
   app.use('/api/mcp', mcpRoutes(ctx));
+  app.use('/api/cron', cronRoutes(ctx));
   app.use('/api/admin/outreach', outreachAdminRoutes(ctx));
   app.use('/api/admin/commissions', commissionRoutes(ctx));
   app.use('/api/admin', adminRoutes(ctx));

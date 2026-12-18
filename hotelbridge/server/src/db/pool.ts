@@ -46,11 +46,13 @@ function wrap(raw: RawClient): Queryable {
   };
 }
 
-export function createPgDb(url: string): Db {
+export function createPgDb(url: string, ssl: 'off' | 'require' | 'no-verify' = 'off'): Db {
   pg.types.setTypeParser(INT8, toNumber);
   pg.types.setTypeParser(NUMERIC, parseFloat);
   pg.types.setTypeParser(DATE, (v: string) => v);
-  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  // Supabase and most managed Postgres require TLS. 'no-verify' only for providers whose chain Node can't verify.
+  const sslOpt = ssl === 'off' ? undefined : { rejectUnauthorized: ssl === 'require' };
+  const pool = new pg.Pool({ connectionString: url, max: Number(process.env.DATABASE_POOL_MAX ?? 10), ssl: sslOpt });
   const base = wrap(pool);
   return {
     driver: 'pg',

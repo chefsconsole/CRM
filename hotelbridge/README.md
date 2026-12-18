@@ -56,7 +56,7 @@ Run behind HTTPS (TLS-terminating proxy).
 |---|---|
 | `npm run demo` | Embedded DB, demo data, full app |
 | `npm run dev` | Dev server (Vite middleware + API, hot reload) |
-| `npm test` | 84 tests — domain, API, tenant isolation, booking & finance flows (PGlite) |
+| `npm test` | 98 tests — domain, API, tenant isolation, booking & finance flows (PGlite) |
 | `TEST_DATABASE_URL=postgres://… npm run test:pg` | Same suite against real PostgreSQL |
 | `npm run typecheck` | Server + web type-check |
 | `npm run build` / `npm start` | Production build / serve |
@@ -132,9 +132,14 @@ confirm/decline requests, production and agreements.
 | Third-party supplier inventory | Commercial agreement permitting onward distribution, API certification, credentials, adapter implementation (boundary and tests exist). |
 | Real contracted hotels | Signed contracts; content, licensed photography and rates entered or imported. |
 | Online payments | A payment provider account (e.g. card/bank checkout with tokenisation). Today payments are recorded manually; no card data is ever handled. |
-| Email delivery | Outreach sending is built (Resend adapter) but **off**: needs a business mailbox, verified domain and Resend key — see docs/OUTREACH.md. Booking confirmations and password resets are not emailed yet. |
-| Password reset / MFA / SSO | Needs email delivery; MFA recommended for staff before launch. |
+| Email delivery | Built (outreach, booking updates, password reset) but **off**: needs a business mailbox, verified domain and Resend key — see docs/OUTREACH.md. |
+| MFA / SSO | Password reset is built (needs live email); MFA recommended for staff before launch. |
 | Legal & tax | Terms, privacy notice, invoicing requirements, VAT/GST treatment, agent-vs-principal revenue recognition — professional review per market. Company details in the footer are intentionally blank until verified. |
 | Operations at scale | Shared rate-limit store, centralised logging/alerting, backups, PDF rendering service, multiple app instances. |
 
-See [`ARCHITECTURE.md`](./ARCHITECTURE.md) and [`docs/FINANCE.md`](./docs/FINANCE.md).
+**Also:** booking/group/account/support emails and self-service password reset (through the same mailer — local
+outbox until live); an MCP endpoint so a Claude chat can add enquiries and commissions and check status; CSV exports
+and commission import; Vercel and Docker deployment configs (see [`docs/DEPLOY.md`](./docs/DEPLOY.md)).
+
+See [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`docs/FINANCE.md`](./docs/FINANCE.md), [`docs/OUTREACH.md`](./docs/OUTREACH.md),
+[`docs/COMMISSIONS.md`](./docs/COMMISSIONS.md) and [`docs/DEPLOY.md`](./docs/DEPLOY.md).

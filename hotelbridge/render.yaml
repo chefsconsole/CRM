@@ -1,0 +1,23 @@
+# Render blueprint (alternative to Vercel). Secrets are set in the Render dashboard, never here.
+services:
+  - type: web
+    name: hotelbridge
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    preDeployCommand: node dist/server/src/db/migrateCli.js
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_SSL
+        value: require
+      - key: PUBLIC_APP_URL
+        value: https://app.hotelbridge.co
+      - key: EMAIL_PROVIDER
+        value: disabled
+      - key: DATABASE_URL
+        sync: false
+      - key: INTAKE_API_TOKEN
+        sync: false
+      - key: NOTIFICATIONS_FROM
+        sync: false

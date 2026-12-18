@@ -7,7 +7,7 @@ import { log } from '../lib/log.js';
 export async function connect(config: Config): Promise<Db> {
   let db: Db;
   if (config.databaseUrl) {
-    db = createPgDb(config.databaseUrl);
+    db = createPgDb(config.databaseUrl, config.databaseSsl);
   } else {
     if (config.pgliteDataDir) mkdirSync(config.pgliteDataDir, { recursive: true });
     db = await createPgliteDb(config.pgliteDataDir);

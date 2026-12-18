@@ -37,6 +37,7 @@ export interface Config {
   publicAppUrl: string;                       // used in links inside emails
   cronSecret: string | undefined;
   databaseSsl: 'off' | 'require' | 'no-verify';
+  jobsMode: 'interval' | 'external';         // external: background jobs run only via /api/cron (serverless hosts)
   intakeApiToken: string | undefined;
   company: { legalName?: string; address?: string; taxId?: string; bankDetails?: string; billingEmail?: string };
 }
@@ -75,6 +76,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     publicAppUrl: (env.PUBLIC_APP_URL || `http://localhost:${env.PORT ?? 4100}`).replace(/\/$/, ''),
     cronSecret: env.CRON_SECRET || undefined,
     databaseSsl: (env.DATABASE_SSL as Config['databaseSsl']) || 'off',
+    jobsMode: env.JOBS_MODE === 'external' ? 'external' : 'interval',
     intakeApiToken: env.INTAKE_API_TOKEN || undefined,
     // Legal details printed on commission invoices. Never defaulted: invoices show a warning until they are set.
     company: {

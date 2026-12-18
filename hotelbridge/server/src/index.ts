@@ -37,14 +37,17 @@ async function main() {
     app.use(vite.middlewares);
   }
 
+  if (config.jobsMode === 'interval') startJobs(ctx);
+  app.listen(config.port, () => log.info(`HotelBridge listening on http://localhost:${config.port}`, { environment: config.appEnv, database: db.driver }));
+}
+
+function startJobs(ctx: ReturnType<typeof createContext>) {
   // Resolve bookings whose supplier outcome is unknown. Lookups only — never re-books.
   const timer = setInterval(() => { reconcileAll(ctx).catch((e) => log.error('reconciliation sweep failed', { error: e.message })); }, 60_000);
   timer.unref();
   // Due chasers: sent automatically only for campaigns that opted in and only with a configured mailer.
   const chaser = setInterval(() => { chaseSweep(ctx).catch((e) => log.error('chase sweep failed', { error: e.message })); }, 15 * 60_000);
   chaser.unref();
-
-  app.listen(config.port, () => log.info(`HotelBridge listening on http://localhost:${config.port}`, { environment: config.appEnv, database: db.driver }));
 }
 
 main().catch((err) => { log.error('failed to start', { error: err.message }); process.exit(1); });
