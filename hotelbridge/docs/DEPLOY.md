@@ -25,8 +25,9 @@ Vercel specifics to confirm on first deploy (not testable here): function bundli
 ## Option B — one container (Render — recommended; also Fly.io, Railway, any Docker host)
 
 `Dockerfile` (API + web + timers in one process) and `render.yaml` (runs migrations before each deploy).
-Simpler operationally: no cron wiring, timers run in-process. **The Dockerfile could not be built in this environment
-(no Docker daemon); build it once locally or in CI before relying on it.**
+Simpler operationally: no cron wiring, timers run in-process. **Verified:** the image builds (≈410 MB), the
+pre-deploy migration runs, and the container starts in production mode against PostgreSQL, serves the web app and
+API, passes `/api/health`, and runs as the unprivileged `node` user.
 
 ## Environment variables
 
