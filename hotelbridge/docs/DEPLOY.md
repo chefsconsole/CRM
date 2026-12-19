@@ -2,7 +2,15 @@
 
 Nothing has been deployed. This is what's ready and what the owner must supply.
 
-## Option A — Vercel + Supabase + Resend (the original plan)
+## Decision: one container on Render + Supabase + Resend (recommended)
+
+HotelBridge runs background work every minute (supplier reconciliation) and every 15 minutes (hotel chasers), and
+receives email webhooks and Claude-connector calls around the clock. A single always-on container does all of that
+natively, with no cron wiring, cold starts or function bundling. Render's `render.yaml` runs database migrations
+before each deploy. Supabase stays the database (`DATABASE_SSL=require`) and Resend the email provider. Vercel
+(Option A below) remains a working alternative, but frequent cron jobs need a paid Vercel plan.
+
+## Option A — Vercel + Supabase + Resend (alternative)
 
 | Piece | Prepared | Owner supplies |
 |---|---|---|
@@ -14,7 +22,7 @@ Nothing has been deployed. This is what's ready and what the owner must supply.
 
 Vercel specifics to confirm on first deploy (not testable here): function bundling of `dist/server/**`, and cron plan limits.
 
-## Option B — one container (Render, Fly.io, Railway, any Docker host)
+## Option B — one container (Render — recommended; also Fly.io, Railway, any Docker host)
 
 `Dockerfile` (API + web + timers in one process) and `render.yaml` (runs migrations before each deploy).
 Simpler operationally: no cron wiring, timers run in-process. **The Dockerfile could not be built in this environment
